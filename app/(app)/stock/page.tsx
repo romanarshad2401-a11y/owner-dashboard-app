@@ -56,23 +56,32 @@ export default function StockPage() {
               {lowStock.length === 0 ? (
                 <EmptyState title="Nothing running low." />
               ) : (
-                <ul className="flex flex-col divide-y divide-line border-y border-line">
-                  {lowStock.map((p) => (
-                    <li key={p.id} className="flex min-h-14 items-center justify-between gap-3 py-2">
-                      <div className="min-w-0">
-                        <p className="truncate text-[15px] font-medium text-ink">{p.name}</p>
-                        <p className="text-xs text-muted">Alert at {p.low_stock_threshold}</p>
-                      </div>
-                      <span
+                <ul className="mt-2 flex flex-col gap-2.5">
+                  {lowStock.map((p) => {
+                    const out = Number(p.stock_qty) <= 0
+                    return (
+                      <li
+                        key={p.id}
                         className={cn(
-                          'shrink-0 text-[15px] font-semibold',
-                          Number(p.stock_qty) <= 0 ? 'text-danger' : 'text-warning',
+                          'flex min-h-16 items-center justify-between gap-3 rounded-2xl border-2 border-l-8 bg-surface px-4 py-3 shadow-sm',
+                          out ? 'border-danger' : 'border-warning',
                         )}
                       >
-                        {Number(p.stock_qty) <= 0 ? 'Out of stock' : `${p.stock_qty} left`}
-                      </span>
-                    </li>
-                  ))}
+                        <div className="min-w-0">
+                          <p className="truncate text-base font-bold text-ink">{p.name}</p>
+                          <p className="text-xs font-medium text-ink-2">Alert at {p.low_stock_threshold}</p>
+                        </div>
+                        <span
+                          className={cn(
+                            'shrink-0 rounded-full px-3 py-1 text-sm font-bold',
+                            out ? 'bg-danger text-white' : 'bg-warning text-white dark:text-black',
+                          )}
+                        >
+                          {out ? 'Out of stock' : `${p.stock_qty} left`}
+                        </span>
+                      </li>
+                    )
+                  })}
                 </ul>
               )}
             </section>
@@ -95,22 +104,48 @@ export default function StockPage() {
               {filtered.length === 0 ? (
                 <EmptyState title="No products match your search." />
               ) : (
-                <ul className="flex flex-col divide-y divide-line border-y border-line">
+                <ul className="flex flex-col gap-2.5">
                   {filtered.map((p) => {
                     const qty = Number(p.stock_qty)
-                    const tone =
-                      qty <= 0 ? 'text-danger' : qty <= Number(p.low_stock_threshold) ? 'text-warning' : 'text-ink'
+                    const low = qty > 0 && qty <= Number(p.low_stock_threshold)
+                    const out = qty <= 0
+                    const badge = out
+                      ? 'border-danger bg-danger/15 text-danger'
+                      : low
+                        ? 'border-warning bg-warning/15 text-warning'
+                        : 'border-positive bg-positive/15 text-positive'
                     return (
-                      <li key={p.id} className="flex min-h-14 items-center justify-between gap-3 py-2">
-                        <div className="min-w-0">
-                          <p className="truncate text-[15px] font-medium text-ink">{p.name}</p>
-                          <p className="truncate text-xs text-muted">
-                            {[p.barcode, p.category].filter(Boolean).join(' · ') || 'No details'}
-                          </p>
+                      <li
+                        key={p.id}
+                        className="flex min-h-[72px] items-center justify-between gap-3 rounded-2xl border-2 border-line bg-surface px-4 py-3 shadow-sm"
+                      >
+                        <div className="flex min-w-0 flex-col gap-1.5">
+                          <p className="truncate text-base font-bold text-ink">{p.name}</p>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {p.category && (
+                              <span className="rounded-md bg-surface-2 px-2 py-0.5 text-xs font-semibold text-ink-2">
+                                {p.category}
+                              </span>
+                            )}
+                            {p.barcode && (
+                              <span className="rounded-md border border-line px-2 py-0.5 font-mono text-xs text-muted">
+                                {p.barcode}
+                              </span>
+                            )}
+                            {!p.category && !p.barcode && <span className="text-xs text-muted">No details</span>}
+                          </div>
                         </div>
-                        <div className="shrink-0 text-right">
-                          <p className={cn('text-[15px] font-semibold', tone)}>{qty}</p>
-                          <p className="text-xs text-muted">{formatRs(p.sale_price)}</p>
+                        <div className="flex shrink-0 flex-col items-end gap-1.5">
+                          <span
+                            className={cn(
+                              'min-w-12 rounded-xl border-2 px-2.5 py-1 text-center text-base font-extrabold tabular-nums',
+                              badge,
+                            )}
+                            aria-label={`${qty} in stock`}
+                          >
+                            {qty}
+                          </span>
+                          <span className="text-sm font-semibold text-ink-2">{formatRs(p.sale_price)}</span>
                         </div>
                       </li>
                     )
