@@ -39,5 +39,5 @@ export function messageFromError(error: unknown): string {
   }
   if (errorKind(error) === 'setup') return 'Your database tables are missing. Run the setup scripts in Supabase first.'
   if (errorKind(error) === 'network') return 'No connection. Check your internet and try again.'
-  return 'Could not save. Please try again.'
+  return message ? `Could not save: ${message}` : 'Could not save. Please try again.'
 }
