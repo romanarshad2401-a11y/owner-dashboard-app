@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@supabase/supabase-js'
 import { Field, inputClass, primaryButton } from '@/components/form'
 import { clearConfig, getConfig, normalizeUrl, saveConfig, validateConfig } from '@/lib/config'
-import { hasPassword, setPassword as storePassword, startSession } from '@/lib/auth'
+import { MIN_PASSWORD_LENGTH, hasPassword, setPassword as storePassword, startSession } from '@/lib/auth'
 import { resetClient } from '@/lib/supabase'
 
 export default function SetupPage() {
@@ -39,7 +39,8 @@ export default function SetupPage() {
     const valid = validateConfig(cleanUrl, effectiveKey)
     if (!valid.ok) return setError(valid.error)
     if (needsPassword) {
-      if (password.length < 6) return setError('Password must be at least 6 characters.')
+      if (password.length < MIN_PASSWORD_LENGTH)
+        return setError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`)
       if (password !== confirm) return setError('Passwords do not match.')
     }
 
@@ -111,7 +112,7 @@ export default function SetupPage() {
 
         {needsPassword && (
           <>
-            <Field id="new-password" label="Create a password" hint="At least 6 characters.">
+            <Field id="new-password" label="Create a password" hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}>
               <input
                 id="new-password"
                 className={inputClass}

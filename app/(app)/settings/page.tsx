@@ -1,14 +1,13 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@supabase/supabase-js'
 import { AppHeader } from '@/components/app-header'
 import { Field, inputClass, primaryButton, secondaryButton } from '@/components/form'
 import { Segmented } from '@/components/segmented'
 import { clearConfig, getConfig } from '@/lib/config'
-import { clearPassword, endSession, setPassword, verifyPassword } from '@/lib/auth'
+import { MIN_PASSWORD_LENGTH, clearPassword, endSession, setPassword, verifyPassword } from '@/lib/auth'
 import { resetClient } from '@/lib/supabase'
 import { getStoredTheme, setTheme, type ThemeMode } from '@/lib/theme'
 
@@ -27,6 +26,21 @@ export default function SettingsPage() {
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const [pwMessage, setPwMessage] = useState('')
+  const [confirmingChange, setConfirmingChange] = useState(false)
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [confirmError, setConfirmError] = useState('')
+
+  function closeConfirm() {
+    setConfirmingChange(false)
+    setConfirmPassword('')
+    setConfirmError('')
+  }
+
+  async function confirmChange(event: React.FormEvent) {
+    event.preventDefault()
+    if (!(await verifyPassword(confirmPassword))) return setConfirmError('Wrong password.')
+    router.push('/setup')
+  }
 
   useEffect(() => {
     setMode(getStoredTheme())
@@ -53,7 +67,8 @@ export default function SettingsPage() {
 
   async function changePassword(event: React.FormEvent) {
     event.preventDefault()
-    if (next.length < 6) return setPwMessage('New password must be at least 6 characters.')
+    if (next.length < MIN_PASSWORD_LENGTH)
+      return setPwMessage(`New password must be at least ${MIN_PASSWORD_LENGTH} characters.`)
     if (!(await verifyPassword(current))) return setPwMessage('Current password is wrong.')
     await setPassword(next)
     setCurrent('')
@@ -98,10 +113,54 @@ export default function SettingsPage() {
             <button type="button" onClick={testConnection} disabled={testing || !config} className={secondaryButton}>
               {testing ? 'Testing' : 'Test connection'}
             </button>
-            <Link href="/setup" className={secondaryButton}>
+            <button type="button" onClick={() => setConfirmingChange(true)} className={secondaryButton}>
               Change
-            </Link>
+            </button>
           </div>
+          {confirmingChange && (
+            <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/60 p-4 sm:items-center">
+              <form
+                onSubmit={confirmChange}
+                role="alertdialog"
+                aria-modal="true"
+                aria-labelledby="confirm-title"
+                aria-describedby="confirm-desc"
+                className="flex w-full max-w-sm flex-col gap-4 rounded-control border-2 border-ink bg-surface p-5"
+              >
+                <div className="flex flex-col gap-1">
+                  <h2 id="confirm-title" className="text-[17px] font-bold text-ink">
+                    Change Supabase database?
+                  </h2>
+                  <p id="confirm-desc" className="text-[14px] text-ink-2">
+                    This changes where all shop data is read from. Enter your password to continue.
+                  </p>
+                </div>
+                <Field id="confirm-password" label="Password" error={confirmError}>
+                  <input
+                    id="confirm-password"
+                    type="password"
+                    autoFocus
+                    autoComplete="current-password"
+                    className={inputClass}
+                    value={confirmPassword}
+                    onChange={(e) => {
+                      setConfirmPassword(e.target.value)
+                      setConfirmError('')
+                    }}
+                    aria-invalid={!!confirmError}
+                  />
+                </Field>
+                <div className="flex gap-2">
+                  <button type="button" onClick={closeConfirm} className={`${secondaryButton} flex-1`}>
+                    Cancel
+                  </button>
+                  <button type="submit" className={`${primaryButton} flex-1`}>
+                    Continue
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
           {status && (
             <p role="status" className="text-[13px] text-ink-2">
               {status}
@@ -121,7 +180,7 @@ export default function SettingsPage() {
               autoComplete="current-password"
             />
           </Field>
-          <Field id="next-password" label="New password" hint="At least 6 characters.">
+          <Field id="next-password" label="New password" hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}>
             <input
               id="next-password"
               className={inputClass}

@@ -3,13 +3,13 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg: #f4f7f6;
+  --bg: #eef2f1;
   --surface: #ffffff;
-  --surface-2: #eaf0ee;
-  --line: #d9e2df;
-  --ink: #10201d;
-  --ink-2: #4a5f5a;
-  --muted: #5f6f6b;
+  --surface-2: #dfe7e5;
+  --line: #7f918c;
+  --ink: #07120f;
+  --ink-2: #2b3b37;
+  --muted: #41524e;
   --accent: #0f766e;
   --accent-fg: #ffffff;
   --positive: #15803d;
@@ -21,7 +21,7 @@
   --bg: #0a0f0e;
   --surface: #111917;
   --surface-2: #17211e;
-  --line: #22302c;
+  --line: #3c4f49;
   --ink: #e8f0ee;
   --ink-2: #a5b5b0;
   --muted: #86978f;
@@ -96,27 +96,8 @@ h3 {
   outline-offset: 2px;
 }
 
-a,
-button,
-input {
-  transition:
-    color 150ms,
-    background-color 150ms,
-    border-color 150ms,
-    opacity 150ms;
-}
-
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
 .page-in {
-  animation: fade-in 150ms ease-out both;
+  animation: none;
 }
 
 .receipt-edge {
