@@ -1,6 +1,7 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { IBM_Plex_Mono, Plus_Jakarta_Sans, Space_Grotesk } from 'next/font/google'
+import Script from 'next/script'
 import { ConfigGuard } from '@/components/config-guard'
 import { ThemeSync } from '@/components/theme-sync'
 import { themeInitScript } from '@/lib/theme'
@@ -38,7 +39,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <meta name="theme-color" content="#F4F7F6" />
       </head>
       <body className="bg-bg font-sans text-ink antialiased">
-        <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <Script id="theme-init" strategy="beforeInteractive">
+          {themeInitScript}
+        </Script>
         <ConfigGuard />
         <ThemeSync />
         {children}
