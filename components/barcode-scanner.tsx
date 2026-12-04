@@ -4,21 +4,41 @@ import { useEffect, useRef, useState } from 'react'
 import { X, Zap, ZapOff } from 'lucide-react'
 import { secondaryButton } from '@/components/form'
 
-const FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'codabar'] as const
+const FORMATS = [
+  'ean_13',
+  'ean_8',
+  'upc_a',
+  'upc_e',
+  'code_128',
+  'code_39',
+  'code_93',
+  'itf',
+  'codabar',
+  'qr_code',
+  'data_matrix',
+  'pdf417',
+  'aztec',
+]
 
 type Detector = { detect: (source: CanvasImageSource) => Promise<Array<{ rawValue: string }>> }
+type DetectorCtor = {
+  new (o?: { formats: string[] }): Detector
+  getSupportedFormats?: () => Promise<string[]>
+}
 
 async function createDetector(): Promise<Detector> {
-  const native = (window as unknown as { BarcodeDetector?: new (o: { formats: string[] }) => Detector }).BarcodeDetector
+  const native = (window as unknown as { BarcodeDetector?: DetectorCtor }).BarcodeDetector
   if (native) {
     try {
-      return new native({ formats: [...FORMATS] })
+      const supported = (await native.getSupportedFormats?.()) ?? FORMATS
+      const formats = FORMATS.filter((f) => supported.includes(f))
+      if (formats.length > 0) return new native({ formats })
     } catch {
       // fall through to the WASM implementation
     }
   }
   const { BarcodeDetector } = await import('barcode-detector/ponyfill')
-  return new BarcodeDetector({ formats: [...FORMATS] }) as unknown as Detector
+  return new (BarcodeDetector as unknown as DetectorCtor)({ formats: FORMATS })
 }
 
 function cameraMessage(err: unknown) {
@@ -140,7 +160,7 @@ export function BarcodeScanner({ onDetect, onClose }: { onDetect: (code: string)
         <video ref={videoRef} playsInline muted className="h-full w-full object-cover" aria-label="Camera preview" />
         {ready && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <div className="h-1/3 w-5/6 rounded-control border-2 border-white/90" />
+            <div className="h-3/5 w-5/6 rounded-control border-2 border-white/90" />
           </div>
         )}
         {ready && torchSupported && (
@@ -172,7 +192,7 @@ export function BarcodeScanner({ onDetect, onClose }: { onDetect: (code: string)
           </p>
         )}
       </div>
-      <p className="text-sm text-muted">Hold the barcode inside the frame.</p>
+      <p className="text-sm text-muted">Hold a barcode or QR code inside the frame. EAN, UPC, Code 128/39/93, ITF, Codabar, QR, Data Matrix, PDF417 and Aztec are supported.</p>
       <button type="button" onClick={onClose} className={secondaryButton}>
         <X className="size-4" aria-hidden="true" />
         Close camera

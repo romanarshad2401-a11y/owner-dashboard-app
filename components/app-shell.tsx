@@ -26,7 +26,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <DataProvider>
-      <div className="mx-auto min-h-dvh w-full max-w-[430px] border-x border-line bg-bg pb-[calc(3.5rem+env(safe-area-inset-bottom))]">
+      <div className="mx-auto min-h-dvh w-full max-w-[430px] border-x border-line bg-bg pb-[calc(6rem+env(safe-area-inset-bottom))]">
         <div key={pathname} className="page-in">
           {children}
         </div>
