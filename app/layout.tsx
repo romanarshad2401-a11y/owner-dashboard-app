@@ -36,9 +36,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" suppressHydrationWarning className={`${jakarta.variable} ${grotesk.variable} ${plex.variable}`}>
       <head>
         <meta name="theme-color" content="#F4F7F6" />
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body className="bg-bg font-sans text-ink antialiased">
+        <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <ConfigGuard />
         <ThemeSync />
         {children}
