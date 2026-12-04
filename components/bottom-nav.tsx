@@ -2,13 +2,14 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Home, Receipt, Package, Users } from 'lucide-react'
+import { Home, Receipt, Package, ScanLine, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const TABS = [
   { href: '/dashboard', label: 'Home', icon: Home },
   { href: '/transactions', label: 'Sales', icon: Receipt },
   { href: '/stock', label: 'Stock', icon: Package },
+  { href: '/scan', label: 'Scan', icon: ScanLine },
   { href: '/customers', label: 'Udhaar', icon: Users },
 ]
 

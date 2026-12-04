@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { X } from 'lucide-react'
+import { X, Zap, ZapOff } from 'lucide-react'
 import { secondaryButton } from '@/components/form'
 
 const FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'codabar'] as const
@@ -36,8 +36,23 @@ export function BarcodeScanner({ onDetect, onClose }: { onDetect: (code: string)
   const videoRef = useRef<HTMLVideoElement>(null)
   const [error, setError] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
+  const [torchSupported, setTorchSupported] = useState(false)
+  const [torchOn, setTorchOn] = useState(false)
+  const trackRef = useRef<MediaStreamTrack | null>(null)
   const onDetectRef = useRef(onDetect)
   onDetectRef.current = onDetect
+
+  async function toggleTorch() {
+    const track = trackRef.current
+    if (!track) return
+    const next = !torchOn
+    try {
+      await track.applyConstraints({ advanced: [{ torch: next } as MediaTrackConstraintSet] })
+      setTorchOn(next)
+    } catch {
+      setTorchSupported(false)
+    }
+  }
 
   useEffect(() => {
     let stream: MediaStream | null = null
@@ -74,6 +89,10 @@ export function BarcodeScanner({ onDetect, onClose }: { onDetect: (code: string)
         if (!video) return
         video.srcObject = media
         await video.play()
+        const track = media.getVideoTracks()[0]
+        trackRef.current = track ?? null
+        const caps = track?.getCapabilities?.() as (MediaTrackCapabilities & { torch?: boolean }) | undefined
+        setTorchSupported(Boolean(caps?.torch))
         setReady(true)
 
         const tick = async () => {
@@ -123,6 +142,24 @@ export function BarcodeScanner({ onDetect, onClose }: { onDetect: (code: string)
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
             <div className="h-1/3 w-5/6 rounded-control border-2 border-white/90" />
           </div>
+        )}
+        {ready && torchSupported && (
+          <button
+            type="button"
+            onClick={toggleTorch}
+            aria-pressed={torchOn}
+            aria-label={torchOn ? 'Turn flashlight off' : 'Turn flashlight on'}
+            className={`absolute right-3 top-3 flex size-11 items-center justify-center rounded-full border border-white/60 ${
+              torchOn ? 'bg-white text-black' : 'bg-black/60 text-white'
+            }`}
+          >
+            {torchOn ? <Zap className="size-5" aria-hidden="true" /> : <ZapOff className="size-5" aria-hidden="true" />}
+          </button>
+        )}
+        {ready && !torchSupported && (
+          <p className="pointer-events-none absolute bottom-2 left-0 right-0 text-center text-xs text-white/80">
+            Flashlight is not available on this device.
+          </p>
         )}
         {!ready && !error && (
           <p className="absolute inset-0 flex items-center justify-center text-sm text-white" role="status">
