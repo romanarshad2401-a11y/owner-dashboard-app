@@ -88,18 +88,39 @@ export function BarcodeScanner({ onDetect, onClose }: { onDetect: (code: string)
         return
       }
       try {
-        const [detector, media] = await Promise.all([
+        const baseVideo: MediaTrackConstraints = {
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+          frameRate: { ideal: 30 },
+        }
+        const [detector, first] = await Promise.all([
           createDetector(),
           navigator.mediaDevices.getUserMedia({
             audio: false,
-            video: {
-              facingMode: { ideal: 'environment' },
-              width: { ideal: 1280 },
-              height: { ideal: 720 },
-              frameRate: { ideal: 30 },
-            },
+            video: { ...baseVideo, facingMode: { ideal: 'environment' } },
           }),
         ])
+        let media = first
+        // Phones often open the ultra-wide lens by default. Labels are only
+        // available after permission is granted, so pick the main back camera now.
+        try {
+          const devices = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput')
+          const backCameras = devices.filter(
+            (d) => /back|rear|environment/i.test(d.label) && !/ultra|wide|macro|depth|tele/i.test(d.label),
+          )
+          const currentId = first.getVideoTracks()[0]?.getSettings().deviceId
+          const main = backCameras.find((d) => /(^|\s)(0|main)\b|camera2 0/i.test(d.label)) ?? backCameras[0]
+          if (main && main.deviceId && main.deviceId !== currentId && !cancelled) {
+            const better = await navigator.mediaDevices.getUserMedia({
+              audio: false,
+              video: { ...baseVideo, deviceId: { exact: main.deviceId } },
+            })
+            first.getTracks().forEach((t) => t.stop())
+            media = better
+          }
+        } catch {
+          // keep the default camera if switching fails
+        }
         if (cancelled) {
           media.getTracks().forEach((t) => t.stop())
           return
