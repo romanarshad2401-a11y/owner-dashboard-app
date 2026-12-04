@@ -4,6 +4,8 @@ import { useState } from 'react'
 import useSWR from 'swr'
 import { AppHeader } from '@/components/app-header'
 import { inputClass } from '@/components/form'
+import { ScanTab } from '@/components/scan-tab'
+import { Segmented } from '@/components/segmented'
 import { EmptyState, ErrorState, RowsSkeleton } from '@/components/states'
 import { fetchProducts } from '@/lib/data'
 import { formatRs } from '@/lib/format'
@@ -11,6 +13,7 @@ import { cn } from '@/lib/utils'
 
 export default function StockPage() {
   const [query, setQuery] = useState('')
+  const [tab, setTab] = useState<'inventory' | 'scan'>('inventory')
   const { data, error, isLoading, mutate } = useSWR('products', fetchProducts)
 
   const lowStock = (data ?? [])
@@ -30,13 +33,24 @@ export default function StockPage() {
     <>
       <AppHeader title="Stock" />
 
-      <main className="flex flex-col gap-7 px-4 pb-6 pt-5">
+      <main className="flex flex-col gap-5 px-4 pb-6 pt-5">
+        <Segmented
+          label="Stock view"
+          options={[
+            { id: 'inventory', label: 'Inventory' },
+            { id: 'scan', label: 'Scan' },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
         {error && !data ? (
           <ErrorState error={error} onRetry={() => mutate()} />
         ) : isLoading || !data ? (
           <RowsSkeleton rows={6} />
+        ) : tab === 'scan' ? (
+          <ScanTab products={data} />
         ) : (
-          <>
+          <div className="flex flex-col gap-7">
             <section aria-label="Running low">
               <h2 className="section-label mb-1">Running low ({lowStock.length})</h2>
               {lowStock.length === 0 ? (
@@ -104,7 +118,7 @@ export default function StockPage() {
                 </ul>
               )}
             </section>
-          </>
+          </div>
         )}
       </main>
     </>

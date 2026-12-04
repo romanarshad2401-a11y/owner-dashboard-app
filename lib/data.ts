@@ -237,3 +237,32 @@ export async function fetchCustomerDetail(id: string) {
 
   return { customer, ledger }
 }
+
+export type NewProduct = {
+  name: string
+  barcode: string
+  category: string | null
+  cost_price: number
+  sale_price: number
+  stock_qty: number
+  low_stock_threshold: number
+}
+
+export async function addProduct(input: NewProduct) {
+  const result = await supabase
+    .from('products')
+    .insert(input)
+    .select('id, name, barcode, category, stock_qty, low_stock_threshold, sale_price')
+    .single()
+  return must(result) as Product
+}
+
+export async function addStock(id: Product['id'], newQty: number) {
+  const result = await supabase
+    .from('products')
+    .update({ stock_qty: newQty })
+    .eq('id', id)
+    .select('id, name, barcode, category, stock_qty, low_stock_threshold, sale_price')
+    .single()
+  return must(result) as Product
+}

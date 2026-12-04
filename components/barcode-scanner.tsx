@@ -1,0 +1,145 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import { X } from 'lucide-react'
+import { secondaryButton } from '@/components/form'
+
+const FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'codabar'] as const
+
+type Detector = { detect: (source: CanvasImageSource) => Promise<Array<{ rawValue: string }>> }
+
+async function createDetector(): Promise<Detector> {
+  const native = (window as unknown as { BarcodeDetector?: new (o: { formats: string[] }) => Detector }).BarcodeDetector
+  if (native) {
+    try {
+      return new native({ formats: [...FORMATS] })
+    } catch {
+      // fall through to the WASM implementation
+    }
+  }
+  const { BarcodeDetector } = await import('barcode-detector/ponyfill')
+  return new BarcodeDetector({ formats: [...FORMATS] }) as unknown as Detector
+}
+
+function cameraMessage(err: unknown) {
+  const name = err instanceof DOMException ? err.name : ''
+  if (name === 'NotAllowedError' || name === 'SecurityError') {
+    return 'Camera permission was denied. Allow camera access in your browser settings, or type the barcode instead.'
+  }
+  if (name === 'NotFoundError' || name === 'OverconstrainedError') {
+    return 'No camera was found on this device. Type the barcode instead.'
+  }
+  return 'The camera could not be started. Type the barcode instead.'
+}
+
+export function BarcodeScanner({ onDetect, onClose }: { onDetect: (code: string) => void; onClose: () => void }) {
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [ready, setReady] = useState(false)
+  const onDetectRef = useRef(onDetect)
+  onDetectRef.current = onDetect
+
+  useEffect(() => {
+    let stream: MediaStream | null = null
+    let frame = 0
+    let cancelled = false
+    let busy = false
+    let lastCode = ''
+    let streak = 0
+
+    async function start() {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setError('Camera access needs a secure (https) connection. Type the barcode instead.')
+        return
+      }
+      try {
+        const [detector, media] = await Promise.all([
+          createDetector(),
+          navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: {
+              facingMode: { ideal: 'environment' },
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+              frameRate: { ideal: 30 },
+            },
+          }),
+        ])
+        if (cancelled) {
+          media.getTracks().forEach((t) => t.stop())
+          return
+        }
+        stream = media
+        const video = videoRef.current
+        if (!video) return
+        video.srcObject = media
+        await video.play()
+        setReady(true)
+
+        const tick = async () => {
+          if (cancelled) return
+          if (!busy && video.readyState >= 2) {
+            busy = true
+            try {
+              const codes = await detector.detect(video)
+              const value = codes[0]?.rawValue?.trim()
+              if (value) {
+                // Require two consecutive identical reads to avoid misreads.
+                streak = value === lastCode ? streak + 1 : 1
+                lastCode = value
+                if (streak >= 2) {
+                  if (navigator.vibrate) navigator.vibrate(60)
+                  cancelled = true
+                  onDetectRef.current(value)
+                  return
+                }
+              }
+            } catch {
+              // a failed frame is not fatal; try the next one
+            }
+            busy = false
+          }
+          frame = requestAnimationFrame(tick)
+        }
+        frame = requestAnimationFrame(tick)
+      } catch (err) {
+        if (!cancelled) setError(cameraMessage(err))
+      }
+    }
+
+    start()
+    return () => {
+      cancelled = true
+      cancelAnimationFrame(frame)
+      stream?.getTracks().forEach((t) => t.stop())
+    }
+  }, [])
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-control border border-line bg-black">
+        <video ref={videoRef} playsInline muted className="h-full w-full object-cover" aria-label="Camera preview" />
+        {ready && (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <div className="h-1/3 w-5/6 rounded-control border-2 border-white/90" />
+          </div>
+        )}
+        {!ready && !error && (
+          <p className="absolute inset-0 flex items-center justify-center text-sm text-white" role="status">
+            Starting camera...
+          </p>
+        )}
+        {error && (
+          <p className="absolute inset-0 flex items-center justify-center p-4 text-center text-sm text-white" role="alert">
+            {error}
+          </p>
+        )}
+      </div>
+      <p className="text-sm text-muted">Hold the barcode inside the frame.</p>
+      <button type="button" onClick={onClose} className={secondaryButton}>
+        <X className="size-4" aria-hidden="true" />
+        Close camera
+      </button>
+    </div>
+  )
+}

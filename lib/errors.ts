@@ -30,3 +30,11 @@ export function toDataError(error: { message?: string; code?: string } | null | 
 export function errorKind(error: unknown): DataErrorKind {
   return error instanceof DataError ? error.kind : 'unknown'
 }
+
+export function messageFromError(error: unknown): string {
+  const message = error instanceof Error ? error.message : ''
+  if (/duplicate key|23505/i.test(message)) return 'A product with this barcode already exists.'
+  if (/row-level security|permission denied|42501/i.test(message)) return 'You are not allowed to change stock. Please sign in again.'
+  if (errorKind(error) === 'network') return 'No connection. Check your internet and try again.'
+  return 'Could not save. Please try again.'
+}
