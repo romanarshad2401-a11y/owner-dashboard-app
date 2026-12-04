@@ -103,6 +103,34 @@ export async function fetchDashboard(): Promise<Dashboard> {
   }
 }
 
+export type TrendDay = { label: string; total: number; count: number }
+
+export async function fetchWeekTrend(): Promise<TrendDay[]> {
+  const start = new Date()
+  start.setHours(0, 0, 0, 0)
+  start.setDate(start.getDate() - 6)
+  const rows = must(
+    await supabase.from('sales').select('total, created_at').gte('created_at', start.toISOString()).limit(5000),
+  ) as Array<{ total: number; created_at: string }>
+
+  const days: TrendDay[] = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(start)
+    d.setDate(start.getDate() + i)
+    return { label: d.toLocaleDateString('en-US', { weekday: 'narrow' }), total: 0, count: 0 }
+  })
+  const dayMs = 24 * 60 * 60 * 1000
+  for (const row of rows) {
+    const at = new Date(row.created_at)
+    at.setHours(0, 0, 0, 0)
+    const index = Math.round((at.getTime() - start.getTime()) / dayMs)
+    if (index >= 0 && index < 7) {
+      days[index].total += Number(row.total ?? 0)
+      days[index].count += 1
+    }
+  }
+  return days
+}
+
 export async function fetchSalesPage(range: DateRange, page: number) {
   const from = page * PAGE_SIZE
   const result = await supabase

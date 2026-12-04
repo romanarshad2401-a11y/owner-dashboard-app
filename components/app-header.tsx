@@ -5,30 +5,27 @@ interface AppHeaderProps {
   title: string
   backHref?: string
   actions?: React.ReactNode
+  hideSettings?: boolean
 }
 
-export function AppHeader({ title, backHref, actions }: AppHeaderProps) {
+export function AppHeader({ title, backHref, actions, hideSettings }: AppHeaderProps) {
   return (
-    <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-line bg-bg/90 px-3 backdrop-blur print:hidden">
-      {backHref && (
-        <Link
-          href={backHref}
-          aria-label="Back"
-          className="flex size-9 items-center justify-center rounded-lg text-ink active:bg-line"
-        >
-          <ChevronLeft className="size-5" aria-hidden="true" />
-        </Link>
-      )}
-      <h1 className="flex-1 truncate px-1 text-base font-semibold">{title}</h1>
-      <div className="flex items-center gap-1">
-        {actions}
-        <Link
-          href="/settings"
-          aria-label="Settings"
-          className="flex size-9 items-center justify-center rounded-lg text-muted active:bg-line active:text-ink"
-        >
-          <Settings className="size-5" aria-hidden="true" />
-        </Link>
+    <header className="sticky top-0 z-20 border-b border-line bg-bg pt-[env(safe-area-inset-top)] print:hidden">
+      <div className="flex h-14 items-center gap-1 px-4">
+        {backHref && (
+          <Link href={backHref} aria-label="Back" className="-ml-3 flex size-11 items-center justify-center text-ink">
+            <ChevronLeft className="size-6" strokeWidth={1.75} aria-hidden="true" />
+          </Link>
+        )}
+        <h1 className="flex-1 truncate text-[22px] font-bold leading-7 text-ink">{title}</h1>
+        <div className="-mr-3 flex items-center">
+          {actions}
+          {!hideSettings && (
+            <Link href="/settings" aria-label="Settings" className="flex size-11 items-center justify-center text-ink-2">
+              <Settings className="size-5" strokeWidth={1.75} aria-hidden="true" />
+            </Link>
+          )}
+        </div>
       </div>
     </header>
   )
@@ -48,7 +45,7 @@ export function HeaderButton({
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="flex size-9 items-center justify-center rounded-lg text-muted active:bg-line active:text-ink"
+      className="flex size-11 items-center justify-center text-ink-2 active:text-ink"
     >
       {children}
     </button>

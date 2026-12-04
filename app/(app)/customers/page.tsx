@@ -2,7 +2,6 @@
 
 import Link from 'next/link'
 import useSWR from 'swr'
-import { PartyPopper } from 'lucide-react'
 import { AppHeader } from '@/components/app-header'
 import { EmptyState, ErrorState, RowsSkeleton, Skeleton } from '@/components/states'
 import { fetchCustomersDue } from '@/lib/data'
@@ -14,38 +13,45 @@ export default function CustomersPage() {
 
   return (
     <>
-      <AppHeader title="Udhaar" backHref="/dashboard" />
+      <AppHeader title="Udhaar" />
 
-      <main className="flex flex-col gap-4 p-4">
+      <main className="flex flex-col gap-6 px-4 pb-6 pt-5">
         {error && !data ? (
           <ErrorState error={error} onRetry={() => mutate()} />
         ) : (
           <>
             {isLoading || !data ? (
-              <Skeleton className="h-16 rounded-xl" />
+              <div className="flex flex-col gap-3">
+                <Skeleton className="h-3 w-24" />
+                <Skeleton className="h-10 w-48" />
+              </div>
             ) : (
-              <div className="rounded-xl bg-danger px-4 py-4 text-center text-base font-bold text-white">
-                Total Udhaar: {formatRs(total)}
+              <div className="flex flex-col gap-2">
+                <p className="section-label">Total due</p>
+                <p className="text-[40px] font-bold leading-none text-danger">{formatRs(total)}</p>
+                <p className="text-[13px] text-ink-2">
+                  {data.length} {data.length === 1 ? 'customer' : 'customers'}
+                </p>
               </div>
             )}
 
             {isLoading || !data ? (
               <RowsSkeleton rows={5} />
             ) : data.length === 0 ? (
-              <EmptyState icon={PartyPopper} title="No udhaar pending" hint="All customers are settled." />
+              <EmptyState title="No udhaar pending." hint="All customers are settled." />
             ) : (
-              <ul className="flex flex-col gap-2">
+              <ul className="flex flex-col divide-y divide-line border-y border-line">
                 {data.map((c) => (
                   <li key={c.id}>
                     <Link
                       href={`/customers/${c.id}`}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface p-4 active:bg-line"
+                      className="flex min-h-14 items-center justify-between gap-3 py-2 active:bg-surface-2"
                     >
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-bold">{c.name}</p>
-                        <p className="mt-0.5 text-xs text-muted">{c.phone || 'No phone'}</p>
+                        <p className="truncate text-[15px] font-medium text-ink">{c.name}</p>
+                        <p className="text-xs text-muted">{c.phone || 'No phone'}</p>
                       </div>
-                      <span className="shrink-0 text-sm font-bold text-danger">{formatRs(c.total_due)}</span>
+                      <span className="shrink-0 text-[15px] font-semibold text-ink">{formatRs(c.total_due)}</span>
                     </Link>
                   </li>
                 ))}

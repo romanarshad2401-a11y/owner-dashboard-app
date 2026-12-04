@@ -1,23 +1,22 @@
 import Link from 'next/link'
-import type { LucideIcon } from 'lucide-react'
-import { CloudOff, Database, KeyRound, WifiOff } from 'lucide-react'
 import { errorKind } from '@/lib/errors'
 import { cn } from '@/lib/utils'
+import { primaryButton } from '@/components/form'
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden="true" className={cn('animate-pulse rounded-lg bg-line', className)} />
+  return <div aria-hidden="true" className={cn('rounded-[4px] bg-surface-2', className)} />
 }
 
 export function RowsSkeleton({ rows = 5 }: { rows?: number }) {
   return (
-    <div className="flex flex-col gap-2" role="status" aria-label="Loading">
+    <div className="flex flex-col divide-y divide-line" role="status" aria-label="Loading">
       {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="flex items-center justify-between rounded-xl border border-line bg-surface p-4">
+        <div key={i} className="flex items-center justify-between py-3">
           <div className="flex flex-col gap-2">
             <Skeleton className="h-4 w-28" />
             <Skeleton className="h-3 w-20" />
           </div>
-          <Skeleton className="h-5 w-16" />
+          <Skeleton className="h-4 w-20" />
         </div>
       ))}
     </div>
@@ -26,22 +25,18 @@ export function RowsSkeleton({ rows = 5 }: { rows?: number }) {
 
 const ERROR_COPY = {
   setup: {
-    icon: Database,
     title: 'Database not set up yet',
     hint: 'Open Supabase > SQL Editor and run scripts/001_create_tables.sql, then scripts/003_fast_sync.sql.',
   },
   config: {
-    icon: KeyRound,
     title: 'Shop connection problem',
     hint: 'The shop is not connected or the Supabase URL/key is invalid. Check your connection settings.',
   },
   network: {
-    icon: WifiOff,
     title: 'No connection',
     hint: 'Check your internet connection and try again.',
   },
   unknown: {
-    icon: CloudOff,
     title: 'Could not load data',
     hint: 'Please try again in a moment.',
   },
@@ -49,35 +44,27 @@ const ERROR_COPY = {
 
 export function ErrorState({ onRetry, error }: { onRetry: () => void; error?: unknown }) {
   const copy = ERROR_COPY[errorKind(error)]
-  const Icon = copy.icon
   return (
-    <div
-      role="alert"
-      className="flex flex-col items-center gap-3 rounded-xl border border-line bg-surface px-6 py-10 text-center"
-    >
-      <Icon className="size-8 text-danger" aria-hidden="true" />
-      <p className="text-sm font-semibold text-ink">{copy.title}</p>
-      <p className="text-xs leading-relaxed text-muted text-pretty">{copy.hint}</p>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="rounded-lg bg-brand px-5 py-2 text-sm font-semibold text-white active:opacity-80"
-      >
-        Retry
-      </button>
-      <Link href="/settings" className="text-sm font-semibold text-brand active:opacity-80">
-        Check connection
-      </Link>
+    <div role="alert" className="flex flex-col gap-3 border-y border-line py-6">
+      <p className="text-[15px] font-semibold text-danger">{copy.title}</p>
+      <p className="text-sm leading-relaxed text-ink-2 text-pretty">{copy.hint}</p>
+      <div className="flex items-center gap-4">
+        <button type="button" onClick={onRetry} className={primaryButton}>
+          Retry
+        </button>
+        <Link href="/settings" className="text-[15px] font-semibold text-accent">
+          Check connection
+        </Link>
+      </div>
     </div>
   )
 }
 
-export function EmptyState({ icon: Icon, title, hint }: { icon: LucideIcon; title: string; hint?: string }) {
+export function EmptyState({ title, hint }: { title: string; hint?: string }) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-line px-6 py-10 text-center">
-      <Icon className="size-8 text-muted" aria-hidden="true" />
-      <p className="text-sm font-medium text-ink">{title}</p>
-      {hint && <p className="text-xs text-muted">{hint}</p>}
-    </div>
+    <p className="py-6 text-sm text-muted">
+      {title}
+      {hint ? ` ${hint}` : ''}
+    </p>
   )
 }

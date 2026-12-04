@@ -3,13 +3,10 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@supabase/supabase-js'
-import { Loader2, Store } from 'lucide-react'
+import { Field, inputClass, primaryButton } from '@/components/form'
 import { clearConfig, getConfig, normalizeUrl, saveConfig, validateConfig } from '@/lib/config'
 import { hasPassword, setPassword as storePassword, startSession } from '@/lib/auth'
 import { resetClient } from '@/lib/supabase'
-
-const inputClass =
-  'h-12 w-full rounded-xl border border-line bg-surface px-4 text-base text-ink outline-none focus:border-brand'
 
 export default function SetupPage() {
   const router = useRouter()
@@ -75,23 +72,30 @@ export default function SetupPage() {
   }
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-bg px-6 py-10">
-      <form onSubmit={handleSubmit} className="flex w-full max-w-sm flex-col gap-4">
-        <div className="flex flex-col items-center gap-2 text-center">
-          <div className="flex size-14 items-center justify-center rounded-2xl bg-brand text-white">
-            <Store className="size-7" aria-hidden="true" />
-          </div>
-          <h1 className="text-xl font-semibold text-ink">{existing ? 'Change shop connection' : 'Connect your shop'}</h1>
-          <p className="text-sm text-muted">Enter your Supabase project details.</p>
+    <main className="flex min-h-dvh justify-center bg-bg px-6 py-10 pt-[calc(2.5rem+env(safe-area-inset-top))]">
+      <form onSubmit={handleSubmit} className="flex w-full max-w-[360px] flex-col gap-4" noValidate>
+        <div className="mb-2 flex flex-col gap-1">
+          <h1 className="text-[28px] font-bold leading-9 text-ink">
+            {existing ? 'Change connection' : 'Connect your shop'}
+          </h1>
+          <p className="text-[15px] text-ink-2">Enter your Supabase project details.</p>
         </div>
 
-        <label className="flex flex-col gap-1 text-sm font-medium text-ink">
-          Supabase URL
-          <input className={inputClass} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://yourref.supabase.co" autoCapitalize="none" autoCorrect="off" />
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-medium text-ink">
-          Anon / public key
+        <Field id="url" label="Supabase URL">
           <input
+            id="url"
+            className={inputClass}
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder="https://yourref.supabase.co"
+            autoCapitalize="none"
+            autoCorrect="off"
+            inputMode="url"
+          />
+        </Field>
+        <Field id="key" label="Anon / public key">
+          <input
+            id="key"
             className={inputClass}
             type="password"
             value={key}
@@ -100,41 +104,47 @@ export default function SetupPage() {
             autoCapitalize="none"
             autoCorrect="off"
           />
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-medium text-ink">
-          Shop name (optional)
-          <input className={inputClass} value={shopName} onChange={(e) => setShopName(e.target.value)} />
-        </label>
+        </Field>
+        <Field id="shop" label="Shop name (optional)">
+          <input id="shop" className={inputClass} value={shopName} onChange={(e) => setShopName(e.target.value)} />
+        </Field>
 
         {needsPassword && (
           <>
-            <label className="flex flex-col gap-1 text-sm font-medium text-ink">
-              Create a password
-              <input className={inputClass} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
-            </label>
-            <label className="flex flex-col gap-1 text-sm font-medium text-ink">
-              Confirm password
-              <input className={inputClass} type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
-            </label>
+            <Field id="new-password" label="Create a password" hint="At least 6 characters.">
+              <input
+                id="new-password"
+                className={inputClass}
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="new-password"
+              />
+            </Field>
+            <Field id="confirm-password" label="Confirm password">
+              <input
+                id="confirm-password"
+                className={inputClass}
+                type="password"
+                value={confirm}
+                onChange={(e) => setConfirm(e.target.value)}
+                autoComplete="new-password"
+              />
+            </Field>
           </>
         )}
 
         {error && (
-          <p role="alert" className="text-sm text-danger">
+          <p role="alert" className="text-[13px] text-danger">
             {error}
           </p>
         )}
 
-        <button
-          type="submit"
-          disabled={busy}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-base font-semibold text-white active:opacity-80 disabled:opacity-50"
-        >
-          {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-          Test &amp; Save
+        <button type="submit" disabled={busy} className={primaryButton}>
+          {busy ? 'Testing connection' : 'Test and save'}
         </button>
         {existing && (
-          <button type="button" onClick={handleReset} className="text-sm text-muted active:opacity-80">
+          <button type="button" onClick={handleReset} className="flex min-h-11 items-center justify-center text-sm text-muted">
             Clear saved connection
           </button>
         )}

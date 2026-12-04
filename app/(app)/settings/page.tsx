@@ -1,25 +1,41 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@supabase/supabase-js'
 import { AppHeader } from '@/components/app-header'
+import { Field, inputClass, primaryButton, secondaryButton } from '@/components/form'
+import { Segmented } from '@/components/segmented'
 import { clearConfig, getConfig } from '@/lib/config'
 import { clearPassword, endSession, setPassword, verifyPassword } from '@/lib/auth'
 import { resetClient } from '@/lib/supabase'
+import { getStoredTheme, setTheme, type ThemeMode } from '@/lib/theme'
 
-const inputClass = 'h-11 w-full rounded-xl border border-line bg-surface px-4 text-base text-ink outline-none focus:border-brand'
-const buttonClass = 'h-11 rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink active:opacity-80 disabled:opacity-50'
+const THEME_OPTIONS: Array<{ id: ThemeMode; label: string }> = [
+  { id: 'light', label: 'Light' },
+  { id: 'dark', label: 'Dark' },
+  { id: 'system', label: 'System' },
+]
 
 export default function SettingsPage() {
   const router = useRouter()
   const config = typeof window === 'undefined' ? null : getConfig()
+  const [mode, setMode] = useState<ThemeMode>('system')
   const [status, setStatus] = useState('')
   const [testing, setTesting] = useState(false)
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const [pwMessage, setPwMessage] = useState('')
+
+  useEffect(() => {
+    setMode(getStoredTheme())
+  }, [])
+
+  function chooseTheme(value: ThemeMode) {
+    setMode(value)
+    setTheme(value)
+  }
 
   async function testConnection() {
     if (!config) return
@@ -45,6 +61,11 @@ export default function SettingsPage() {
     setPwMessage('Password updated.')
   }
 
+  function logout() {
+    endSession()
+    router.replace('/login')
+  }
+
   function disconnect() {
     if (!window.confirm('Disconnect this shop? You will need to set it up again.')) return
     clearConfig()
@@ -55,36 +76,80 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-bg">
-      <AppHeader title="Settings" backHref="/dashboard" />
-      <main className="mx-auto flex w-full max-w-md flex-col gap-6 p-4">
-        <section className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-4">
-          <h2 className="font-semibold text-ink">Shop connection</h2>
-          <p className="text-sm text-muted">{config?.shopName || 'Unnamed shop'}</p>
-          <p className="break-all text-sm text-muted">{config?.url ?? 'Not connected'}</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" onClick={testConnection} disabled={testing || !config} className={buttonClass}>
-              {testing ? 'Testing...' : 'Test connection'}
-            </button>
-            <Link href="/setup" className={`${buttonClass} flex items-center`}>
-              Change connection
-            </Link>
-          </div>
-          {status && <p role="status" className="text-sm text-ink">{status}</p>}
+    <>
+      <AppHeader title="Settings" backHref="/dashboard" hideSettings />
+      <main className="flex flex-col gap-8 px-4 pb-8 pt-5">
+        <section className="flex flex-col gap-3" aria-labelledby="appearance">
+          <h2 id="appearance" className="section-label">
+            Appearance
+          </h2>
+          <Segmented label="Theme" options={THEME_OPTIONS} value={mode} onChange={chooseTheme} />
         </section>
 
-        <form onSubmit={changePassword} className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
-          <h2 className="font-semibold text-ink">Change password</h2>
-          <input className={inputClass} type="password" placeholder="Current password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" />
-          <input className={inputClass} type="password" placeholder="New password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" />
-          <button type="submit" className={buttonClass}>Update password</button>
-          {pwMessage && <p role="status" className="text-sm text-ink">{pwMessage}</p>}
+        <section className="flex flex-col gap-3 border-t border-line pt-6" aria-labelledby="connection">
+          <h2 id="connection" className="section-label">
+            Shop connection
+          </h2>
+          <div>
+            <p className="text-[15px] font-medium text-ink">{config?.shopName || 'Unnamed shop'}</p>
+            <p className="break-all text-[13px] text-muted">{config?.url ?? 'Not connected'}</p>
+          </div>
+          <div className="flex gap-2">
+            <button type="button" onClick={testConnection} disabled={testing || !config} className={secondaryButton}>
+              {testing ? 'Testing' : 'Test connection'}
+            </button>
+            <Link href="/setup" className={secondaryButton}>
+              Change
+            </Link>
+          </div>
+          {status && (
+            <p role="status" className="text-[13px] text-ink-2">
+              {status}
+            </p>
+          )}
+        </section>
+
+        <form onSubmit={changePassword} className="flex flex-col gap-3 border-t border-line pt-6">
+          <h2 className="section-label">Change password</h2>
+          <Field id="current-password" label="Current password">
+            <input
+              id="current-password"
+              className={inputClass}
+              type="password"
+              value={current}
+              onChange={(e) => setCurrent(e.target.value)}
+              autoComplete="current-password"
+            />
+          </Field>
+          <Field id="next-password" label="New password" hint="At least 6 characters.">
+            <input
+              id="next-password"
+              className={inputClass}
+              type="password"
+              value={next}
+              onChange={(e) => setNext(e.target.value)}
+              autoComplete="new-password"
+            />
+          </Field>
+          <button type="submit" className={primaryButton}>
+            Update password
+          </button>
+          {pwMessage && (
+            <p role="status" className="text-[13px] text-ink-2">
+              {pwMessage}
+            </p>
+          )}
         </form>
 
-        <button type="button" onClick={disconnect} className={`${buttonClass} text-danger`}>
-          Disconnect shop
-        </button>
+        <section className="flex flex-col gap-2 border-t border-line pt-6">
+          <button type="button" onClick={logout} className={secondaryButton}>
+            Log out
+          </button>
+          <button type="button" onClick={disconnect} className="flex min-h-11 items-center justify-center text-[15px] font-semibold text-danger">
+            Disconnect shop
+          </button>
+        </section>
       </main>
-    </div>
+    </>
   )
 }

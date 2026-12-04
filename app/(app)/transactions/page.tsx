@@ -1,20 +1,19 @@
 'use client'
 
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import useSWR from 'swr'
 import useSWRInfinite from 'swr/infinite'
-import { Receipt } from 'lucide-react'
 import { AppHeader } from '@/components/app-header'
 import { SaleRow } from '@/components/sale-row'
+import { Segmented } from '@/components/segmented'
 import { EmptyState, ErrorState, RowsSkeleton, Skeleton } from '@/components/states'
 import { fetchSalesPage, fetchSalesSummary, PAGE_SIZE } from '@/lib/data'
-import { formatRs, type DateRange } from '@/lib/format'
-import { cn } from '@/lib/utils'
+import { dateHeading, formatRs, type DateRange } from '@/lib/format'
 
 const TABS: Array<{ id: DateRange; label: string }> = [
   { id: 'today', label: 'Today' },
-  { id: 'week', label: 'This Week' },
-  { id: 'month', label: 'This Month' },
+  { id: 'week', label: 'Week' },
+  { id: 'month', label: 'Month' },
 ]
 
 export default function TransactionsPage() {
@@ -39,61 +38,55 @@ export default function TransactionsPage() {
 
   return (
     <>
-      <AppHeader title="Sales" backHref="/dashboard" />
+      <AppHeader title="Sales" />
 
-      <main className="flex flex-col gap-4 p-4">
-        <div role="tablist" aria-label="Date filter" className="grid grid-cols-3 gap-1 rounded-xl bg-surface p-1">
-          {TABS.map((tab) => (
-            <button
-              key={tab.id}
-              role="tab"
-              type="button"
-              aria-selected={range === tab.id}
-              onClick={() => setRange(tab.id)}
-              className={cn(
-                'rounded-lg py-2 text-sm font-medium transition-colors',
-                range === tab.id ? 'bg-brand text-white' : 'text-muted',
-              )}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="rounded-xl border border-line bg-surface px-4 py-3 text-sm">
+      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-10 flex flex-col gap-3 border-b border-line bg-bg px-4 py-3">
+        <Segmented label="Date range" options={TABS} value={range} onChange={setRange} />
+        <p className="text-[13px] text-ink-2">
           {summary.data ? (
             <>
-              <span className="font-bold">{summary.data.count} sales</span>
-              <span className="text-muted"> — </span>
-              <span className="font-bold text-brand">{formatRs(summary.data.total)}</span>
-              <span className="text-muted"> total</span>
+              {summary.data.count} {summary.data.count === 1 ? 'sale' : 'sales'} ·{' '}
+              <span className="font-semibold text-ink">{formatRs(summary.data.total)}</span>
             </>
           ) : (
-            <Skeleton className="h-5 w-40" />
+            <Skeleton className="h-4 w-40" />
           )}
-        </div>
+        </p>
+      </div>
 
+      <main className="px-4 pb-6">
         {error && !data ? (
-          <ErrorState error={error ?? summary.error} onRetry={retry} />
+          <div className="pt-4">
+            <ErrorState error={error ?? summary.error} onRetry={retry} />
+          </div>
         ) : isLoading ? (
           <RowsSkeleton rows={6} />
         ) : sales.length === 0 ? (
-          <EmptyState icon={Receipt} title="No sales in this period" hint="Try a wider date range." />
+          <EmptyState title="No sales in this period." />
         ) : (
           <>
-            <div className="flex flex-col gap-2">
-              {sales.map((sale) => (
-                <SaleRow key={sale.id} sale={sale} />
-              ))}
+            <div className="flex flex-col">
+              {sales.map((sale, i) => {
+                const heading = dateHeading(sale.created_at)
+                const showHeading = i === 0 || heading !== dateHeading(sales[i - 1].created_at)
+                return (
+                  <Fragment key={sale.id}>
+                    {showHeading && <h2 className="section-label pb-1 pt-5">{heading}</h2>}
+                    <div className="border-b border-line">
+                      <SaleRow sale={sale} />
+                    </div>
+                  </Fragment>
+                )
+              })}
             </div>
             {hasMore && (
               <button
                 type="button"
                 onClick={() => setSize(size + 1)}
                 disabled={loadingMore}
-                className="h-11 rounded-xl border border-line bg-surface text-sm font-medium text-brand active:bg-line disabled:opacity-60"
+                className="mt-2 flex min-h-11 w-full items-center justify-center text-[15px] font-semibold text-accent disabled:opacity-50"
               >
-                {loadingMore ? 'Loading...' : 'Load More'}
+                {loadingMore ? 'Loading' : 'Load more'}
               </button>
             )}
           </>

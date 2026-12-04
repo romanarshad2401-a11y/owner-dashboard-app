@@ -6,7 +6,7 @@ import { Home, Receipt, Package, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const TABS = [
-  { href: '/dashboard', label: 'Dashboard', icon: Home },
+  { href: '/dashboard', label: 'Home', icon: Home },
   { href: '/transactions', label: 'Sales', icon: Receipt },
   { href: '/stock', label: 'Stock', icon: Package },
   { href: '/customers', label: 'Udhaar', icon: Users },
@@ -29,11 +29,12 @@ export function BottomNav() {
                 href={href}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium',
-                  active ? 'text-brand' : 'text-muted',
+                  'relative flex min-h-14 flex-col items-center justify-center gap-1 font-heading text-[11px] font-semibold',
+                  active ? 'text-accent' : 'text-muted',
                 )}
               >
-                <Icon className="size-5" aria-hidden="true" />
+                {active && <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-accent" />}
+                <Icon className="size-5" strokeWidth={1.75} aria-hidden="true" />
                 {label}
               </Link>
             </li>

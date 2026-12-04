@@ -54,16 +54,17 @@ export function itemPrice(item: SaleItem): number {
   return Number(item.unit_price ?? item.price ?? 0)
 }
 
-const PAYMENT_STYLES: Record<string, string> = {
-  cash: 'bg-success/15 text-success',
-  card: 'bg-blue-500/15 text-blue-400',
-  easypaisa: 'bg-purple-500/15 text-purple-400',
-  jazzcash: 'bg-orange-500/15 text-orange-400',
-  udhaar: 'bg-danger/15 text-danger',
+function dayKey(d: Date): string {
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
 }
 
-export function paymentStyle(method: string | null | undefined): string {
-  return PAYMENT_STYLES[(method ?? '').toLowerCase().replace(/\s+/g, '')] ?? 'bg-line text-muted'
+export function dateHeading(iso: string): string {
+  const d = new Date(iso)
+  const yesterday = new Date()
+  yesterday.setDate(yesterday.getDate() - 1)
+  if (dayKey(d) === dayKey(new Date())) return 'Today'
+  if (dayKey(d) === dayKey(yesterday)) return 'Yesterday'
+  return `${d.getDate()} ${d.toLocaleString('en-GB', { month: 'short' })}`
 }
 
 export function paymentLabel(method: string | null | undefined): string {
