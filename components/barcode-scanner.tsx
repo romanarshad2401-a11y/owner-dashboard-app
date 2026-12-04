@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { X, Zap, ZapOff } from 'lucide-react'
+import { SwitchCamera, X, Zap, ZapOff } from 'lucide-react'
 import { secondaryButton } from '@/components/form'
 
 const FORMATS = [
@@ -41,6 +41,41 @@ async function createDetector(): Promise<Detector> {
   return new (BarcodeDetector as unknown as DetectorCtor)({ formats: FORMATS })
 }
 
+let detectorPromise: Promise<Detector> | null = null
+function getDetector() {
+  detectorPromise ??= createDetector().catch((err) => {
+    detectorPromise = null
+    throw err
+  })
+  return detectorPromise
+}
+
+type Lens = { id: string; label: string }
+
+function lensLabel(raw: string, index: number) {
+  if (/ultra/i.test(raw)) return 'Ultra wide'
+  if (/tele/i.test(raw)) return 'Telephoto'
+  if (/macro/i.test(raw)) return 'Macro'
+  if (/wide/i.test(raw)) return 'Wide'
+  return `Lens ${index + 1}`
+}
+
+function pickBackLenses(devices: MediaDeviceInfo[]): Lens[] {
+  const video = devices.filter((d) => d.kind === 'videoinput' && d.deviceId)
+  const back = video.filter((d) => !/front|user|selfie|depth/i.test(d.label))
+  const labelledBack = back.filter((d) => /back|rear|environment/i.test(d.label))
+  const list = labelledBack.length > 0 ? labelledBack : back
+  return list.map((d, i) => ({ id: d.deviceId, label: lensLabel(d.label, i) }))
+}
+
+function pickMainLens(devices: MediaDeviceInfo[]): string | undefined {
+  const lenses = devices.filter((d) => d.kind === 'videoinput' && d.deviceId && !/front|user|selfie/i.test(d.label))
+  const preferred = lenses.filter((d) => !/ultra|wide|macro|depth|tele/i.test(d.label))
+  const back = preferred.filter((d) => /back|rear|environment/i.test(d.label))
+  const main = back.find((d) => /camera2 0|main/i.test(d.label)) ?? back[0] ?? preferred[0]
+  return main?.deviceId
+}
+
 function cameraMessage(err: unknown) {
   const name = err instanceof DOMException ? err.name : ''
   if (name === 'NotAllowedError' || name === 'SecurityError') {
@@ -58,6 +93,9 @@ export function BarcodeScanner({ onDetect, onClose }: { onDetect: (code: string)
   const [ready, setReady] = useState(false)
   const [torchSupported, setTorchSupported] = useState(false)
   const [torchOn, setTorchOn] = useState(false)
+  const [lenses, setLenses] = useState<Lens[]>([])
+  const [activeLens, setActiveLens] = useState<string | null>(null)
+  const [chosenLens, setChosenLens] = useState<string | null>(null)
   const trackRef = useRef<MediaStreamTrack | null>(null)
   const onDetectRef = useRef(onDetect)
   onDetectRef.current = onDetect
@@ -94,26 +132,27 @@ export function BarcodeScanner({ onDetect, onClose }: { onDetect: (code: string)
           frameRate: { ideal: 30 },
         }
         const [detector, first] = await Promise.all([
-          createDetector(),
+          getDetector(),
           navigator.mediaDevices.getUserMedia({
             audio: false,
-            video: { ...baseVideo, facingMode: { ideal: 'environment' } },
+            video: chosenLens
+              ? { ...baseVideo, deviceId: { exact: chosenLens } }
+              : { ...baseVideo, facingMode: { ideal: 'environment' } },
           }),
         ])
         let media = first
-        // Phones often open the ultra-wide lens by default. Labels are only
-        // available after permission is granted, so pick the main back camera now.
         try {
-          const devices = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput')
-          const backCameras = devices.filter(
-            (d) => /back|rear|environment/i.test(d.label) && !/ultra|wide|macro|depth|tele/i.test(d.label),
-          )
+          // Labels are only available after permission is granted.
+          const devices = await navigator.mediaDevices.enumerateDevices()
+          if (!cancelled) setLenses(pickBackLenses(devices))
           const currentId = first.getVideoTracks()[0]?.getSettings().deviceId
-          const main = backCameras.find((d) => /(^|\s)(0|main)\b|camera2 0/i.test(d.label)) ?? backCameras[0]
-          if (main && main.deviceId && main.deviceId !== currentId && !cancelled) {
+          // Phones often open the ultra-wide lens by default; prefer the main one
+          // unless the user picked a lens themselves.
+          const main = chosenLens ? undefined : pickMainLens(devices)
+          if (main && main !== currentId && !cancelled) {
             const better = await navigator.mediaDevices.getUserMedia({
               audio: false,
-              video: { ...baseVideo, deviceId: { exact: main.deviceId } },
+              video: { ...baseVideo, deviceId: { exact: main } },
             })
             first.getTracks().forEach((t) => t.stop())
             media = better
@@ -121,6 +160,7 @@ export function BarcodeScanner({ onDetect, onClose }: { onDetect: (code: string)
         } catch {
           // keep the default camera if switching fails
         }
+        setActiveLens(media.getVideoTracks()[0]?.getSettings().deviceId ?? null)
         if (cancelled) {
           media.getTracks().forEach((t) => t.stop())
           return
@@ -173,7 +213,19 @@ export function BarcodeScanner({ onDetect, onClose }: { onDetect: (code: string)
       cancelAnimationFrame(frame)
       stream?.getTracks().forEach((t) => t.stop())
     }
-  }, [])
+  }, [chosenLens])
+
+  function switchLens() {
+    if (lenses.length < 2) return
+    const index = lenses.findIndex((l) => l.id === activeLens)
+    const next = lenses[(index + 1) % lenses.length]
+    setReady(false)
+    setTorchOn(false)
+    setTorchSupported(false)
+    setChosenLens(next.id)
+  }
+
+  const activeLabel = lenses.find((l) => l.id === activeLens)?.label
 
   return (
     <div className="flex flex-col gap-3">
@@ -195,6 +247,17 @@ export function BarcodeScanner({ onDetect, onClose }: { onDetect: (code: string)
             }`}
           >
             {torchOn ? <Zap className="size-5" aria-hidden="true" /> : <ZapOff className="size-5" aria-hidden="true" />}
+          </button>
+        )}
+        {ready && lenses.length > 1 && (
+          <button
+            type="button"
+            onClick={switchLens}
+            aria-label={`Switch camera lens. Current: ${activeLabel ?? 'unknown'}`}
+            className="absolute left-3 top-3 flex h-11 items-center gap-2 rounded-full border border-white/60 bg-black/60 px-4 text-sm font-medium text-white"
+          >
+            <SwitchCamera className="size-5" aria-hidden="true" />
+            {activeLabel ?? 'Lens'}
           </button>
         )}
         {ready && !torchSupported && (
