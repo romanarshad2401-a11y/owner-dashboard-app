@@ -34,7 +34,10 @@ export function errorKind(error: unknown): DataErrorKind {
 export function messageFromError(error: unknown): string {
   const message = error instanceof Error ? error.message : ''
   if (/duplicate key|23505/i.test(message)) return 'A product with this barcode already exists.'
-  if (/row-level security|permission denied|42501/i.test(message)) return 'You are not allowed to change stock. Please sign in again.'
+  if (/row-level security|permission denied|42501|PGRST116|0 rows|coerce/i.test(message)) {
+    return 'Your database does not allow saving products yet. Run scripts/004_allow_product_writes.sql in the Supabase SQL Editor, then try again.'
+  }
+  if (errorKind(error) === 'setup') return 'Your database tables are missing. Run the setup scripts in Supabase first.'
   if (errorKind(error) === 'network') return 'No connection. Check your internet and try again.'
   return 'Could not save. Please try again.'
 }
