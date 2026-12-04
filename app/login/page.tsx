@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Store } from 'lucide-react'
-import { APP_PASSWORD, isSessionValid, startSession } from '@/lib/auth'
+import { getLockState, isSessionValid, recordFailure, resetFailures, startSession, verifyPassword } from '@/lib/auth'
 import { cn } from '@/lib/utils'
 
 export default function LoginPage() {
@@ -11,18 +11,39 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState(false)
   const [shakeKey, setShakeKey] = useState(0)
+  const [lockedUntil, setLockedUntil] = useState(0)
+  const [secondsLeft, setSecondsLeft] = useState(0)
 
   useEffect(() => {
     if (isSessionValid()) router.replace('/dashboard')
+    setLockedUntil(getLockState().lockedUntil)
   }, [router])
 
-  function handleSubmit(event: React.FormEvent) {
+  useEffect(() => {
+    if (!lockedUntil) return
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((lockedUntil - Date.now()) / 1000))
+      setSecondsLeft(left)
+      if (left === 0) setLockedUntil(0)
+    }
+    tick()
+    const id = setInterval(tick, 500)
+    return () => clearInterval(id)
+  }, [lockedUntil])
+
+  const locked = secondsLeft > 0
+
+  async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
-    if (APP_PASSWORD && password === APP_PASSWORD) {
+    if (locked) return
+    if (await verifyPassword(password)) {
+      resetFailures()
       startSession()
       router.replace('/dashboard')
       return
     }
+    const state = recordFailure()
+    if (state.lockedUntil) setLockedUntil(state.lockedUntil)
     setError(true)
     setShakeKey((k) => k + 1)
   }
@@ -65,15 +86,16 @@ export default function LoginPage() {
             />
           </div>
 
-          {error && (
+          {(error || locked) && (
             <p id="password-error" role="alert" className="text-sm text-danger">
-              {APP_PASSWORD ? 'Wrong password. Try again.' : 'App password is not configured (NEXT_PUBLIC_APP_PASSWORD).'}
+              {locked ? `Too many attempts. Try again in ${secondsLeft}s.` : 'Wrong password. Try again.'}
             </p>
           )}
 
           <button
             type="submit"
-            className="h-12 w-full rounded-xl bg-brand text-base font-semibold text-white active:opacity-80"
+            disabled={locked}
+            className="h-12 w-full rounded-xl disabled:opacity-50 bg-brand text-base font-semibold text-white active:opacity-80"
           >
             Login
           </button>

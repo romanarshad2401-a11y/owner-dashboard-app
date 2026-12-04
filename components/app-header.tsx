@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft, Settings } from 'lucide-react'
 
 interface AppHeaderProps {
   title: string
@@ -20,7 +20,16 @@ export function AppHeader({ title, backHref, actions }: AppHeaderProps) {
         </Link>
       )}
       <h1 className="flex-1 truncate px-1 text-base font-semibold">{title}</h1>
-      <div className="flex items-center gap-1">{actions}</div>
+      <div className="flex items-center gap-1">
+        {actions}
+        <Link
+          href="/settings"
+          aria-label="Settings"
+          className="flex size-9 items-center justify-center rounded-lg text-muted active:bg-line active:text-ink"
+        >
+          <Settings className="size-5" aria-hidden="true" />
+        </Link>
+      </div>
     </header>
   )
 }

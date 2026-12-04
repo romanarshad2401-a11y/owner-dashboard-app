@@ -18,7 +18,7 @@ export function toDataError(error: { message?: string; code?: string } | null | 
   if (SETUP_CODES.has(code) || /schema cache|does not exist|could not find the (table|function)/i.test(message)) {
     return new DataError(message, 'setup')
   }
-  if (/invalid api key|jwt|no api key|placeholder/i.test(message) || code === 'PGRST301') {
+  if (/invalid api key|jwt|no api key|placeholder|NOT_CONFIGURED/i.test(message) || code === 'PGRST301') {
     return new DataError(message, 'config')
   }
   if (/fetch|network|timeout|failed to load/i.test(message)) {

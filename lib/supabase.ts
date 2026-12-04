@@ -1,20 +1,37 @@
-import { createClient } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { getConfig } from './config'
 
-function normalizeUrl(raw: string | undefined) {
-  const value = raw?.trim().replace(/\/rest\/v1\/?$/, '').replace(/\/+$/, '')
-  if (!value) return undefined
-  // Allow just the project ref (e.g. "hzxeqxrdwulwtqvkqbqi") as well as the full URL.
-  return value.startsWith('http') ? value : `https://${value}.supabase.co`
+let cached: { url: string; key: string; client: SupabaseClient } | null = null
+
+export function resetClient() {
+  if (cached) {
+    void cached.client.removeAllChannels()
+    cached = null
+  }
 }
 
-const url = normalizeUrl(process.env.NEXT_PUBLIC_SUPABASE_URL)
-const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim()
+function getClient(): SupabaseClient {
+  const config = getConfig()
+  if (!config) throw new Error('NOT_CONFIGURED')
+  if (cached && cached.url === config.url && cached.key === config.key) return cached.client
+  if (cached) void cached.client.removeAllChannels()
+  const client = createClient(config.url, config.key, {
+    // The dashboard uses its own password gate, so skip Supabase auth session work.
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    realtime: { params: { eventsPerSecond: 10 } },
+  })
+  cached = { url: config.url, key: config.key, client }
+  return client
+}
 
-export const isSupabaseConfigured = Boolean(url && anonKey)
+export function isSupabaseConfigured(): boolean {
+  return getConfig() !== null
+}
 
-// Placeholders keep the app rendering when env vars are missing; requests then fail into the error state.
-export const supabase = createClient(url || 'https://placeholder.supabase.co', anonKey || 'placeholder-anon-key', {
-  // The dashboard uses its own password gate, so skip Supabase auth session work on every request.
-  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-  realtime: { params: { eventsPerSecond: 10 } },
+export const supabase = new Proxy({} as SupabaseClient, {
+  get(_target, prop) {
+    const client = getClient()
+    const value = Reflect.get(client, prop, client)
+    return typeof value === 'function' ? value.bind(client) : value
+  },
 })

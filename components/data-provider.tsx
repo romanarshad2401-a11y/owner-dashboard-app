@@ -17,7 +17,7 @@ function RealtimeSync({ onStatus }: { onStatus: (s: LiveStatus) => void }) {
   const { mutate } = useSWRConfig()
 
   useEffect(() => {
-    if (!isSupabaseConfigured) {
+    if (!isSupabaseConfigured()) {
       onStatus('offline')
       return
     }
@@ -54,6 +54,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   return (
     <SWRConfig
       value={{
+        // Fresh cache per mount so one shop's data never survives a connection change.
+        provider: () => new Map(),
         keepPreviousData: true,
         dedupingInterval: 4000,
         focusThrottleInterval: 10_000,

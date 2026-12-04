@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import type { LucideIcon } from 'lucide-react'
 import { CloudOff, Database, KeyRound, WifiOff } from 'lucide-react'
 import { errorKind } from '@/lib/errors'
@@ -31,8 +32,8 @@ const ERROR_COPY = {
   },
   config: {
     icon: KeyRound,
-    title: 'Supabase keys are invalid',
-    hint: 'Check NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in Settings > Vars.',
+    title: 'Shop connection problem',
+    hint: 'The shop is not connected or the Supabase URL/key is invalid. Check your connection settings.',
   },
   network: {
     icon: WifiOff,
@@ -64,6 +65,9 @@ export function ErrorState({ onRetry, error }: { onRetry: () => void; error?: un
       >
         Retry
       </button>
+      <Link href="/settings" className="text-sm font-semibold text-brand active:opacity-80">
+        Check connection
+      </Link>
     </div>
   )
 }
